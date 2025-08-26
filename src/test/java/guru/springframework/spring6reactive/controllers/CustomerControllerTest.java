@@ -11,12 +11,13 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.web.reactive.server.WebTestClient;
 import reactor.core.publisher.Mono;
 
-import static org.junit.jupiter.api.Assertions.*;
-
 @TestMethodOrder(MethodOrderer.OrderAnnotation.class)
 @SpringBootTest
 @AutoConfigureWebTestClient
 class CustomerControllerTest {
+
+    public static final String LONG_NAME = "e;oijf;aoje;lkjslkjfl;kjslkjfhliauergoiherjkterojo;ijasdkjflkajhe4iupasdiljlksdjrglkjeh4rltuih;iuhsdfiuiuhskjdflkahliejhljt;oijaliufhlihdfkja;kjdfkjgoiehriughiajdfkjfgknkjxfchiuaeroijaeroijtokjdsflkjgheorihoi;oisdfuhygsudhfga;kerjt;oiajoifdghdlfighlksjdfh;gkjear;oij;oiadfoigd;fkjgkjrl;ekgheorijgskjfdglkhrdgiou";
+
     @Autowired
     WebTestClient webTestClient;
 
@@ -31,6 +32,41 @@ class CustomerControllerTest {
     }
 
     @Test
+    void testDeleteCustomerIdNotFound() {
+        webTestClient.delete().uri(CustomerController.CUSTOMER_PATH_ID, -1)
+                .exchange()
+                .expectStatus().isNotFound();
+    }
+
+    @Test
+    @Order(4)
+    void testPatchCustomer() {
+        webTestClient.patch().uri(CustomerController.CUSTOMER_PATH_ID, 1)
+                .body(Mono.just(getCustomerDto()), CustomerDTO.class)
+                .exchange()
+                .expectStatus().isNoContent();
+    }
+
+    @Test
+    void testPatchCustomerIdNotFound() {
+        webTestClient.patch().uri(CustomerController.CUSTOMER_PATH_ID, -1)
+                .body(Mono.just(getCustomerDto()), CustomerDTO.class)
+                .exchange()
+                .expectStatus().isNotFound();
+    }
+
+    @Test
+    void testPatchCustomerLongName() {
+        CustomerDTO customerDto = getCustomerDto();
+        customerDto.setCustomerName(LONG_NAME);
+
+        webTestClient.patch().uri(CustomerController.CUSTOMER_PATH_ID, 1)
+                .body(Mono.just(customerDto), CustomerDTO.class)
+                .exchange()
+                .expectStatus().isBadRequest();
+    }
+
+    @Test
     @Order(3)
     void testUpdateCustomer() {
         webTestClient.put()
@@ -38,6 +74,25 @@ class CustomerControllerTest {
                 .body(Mono.just(getCustomerDto()), CustomerDTO.class)
                 .exchange()
                 .expectStatus().isNoContent();
+    }
+
+    @Test
+    void testUpdateCustomerIdNotFound() {
+        webTestClient.put().uri(CustomerController.CUSTOMER_PATH_ID, -1)
+                .body(Mono.just(getCustomerDto()), CustomerDTO.class)
+                .exchange()
+                .expectStatus().isNotFound();
+    }
+
+    @Test
+    void testUpdateCustomerLongName() {
+        CustomerDTO customerDto = getCustomerDto();
+        customerDto.setCustomerName(LONG_NAME);
+
+        webTestClient.put().uri(CustomerController.CUSTOMER_PATH_ID, 1)
+                .body(Mono.just(customerDto), CustomerDTO.class)
+                .exchange()
+                .expectStatus().isBadRequest();
     }
 
     @Test
@@ -52,6 +107,18 @@ class CustomerControllerTest {
     }
 
     @Test
+    void testCreateCustomerLongName() {
+        CustomerDTO customerDto = getCustomerDto();
+        customerDto.setCustomerName(LONG_NAME);
+
+        webTestClient.post().uri(CustomerController.CUSTOMER_PATH)
+                .body(Mono.just(customerDto), CustomerDTO.class)
+                .header("Content-Type", "application/json")
+                .exchange()
+                .expectStatus().isBadRequest();
+    }
+
+    @Test
     @Order(1)
     void testGetById() {
         webTestClient.get().uri(CustomerController.CUSTOMER_PATH_ID, 1)
@@ -59,6 +126,13 @@ class CustomerControllerTest {
                 .expectStatus().isOk()
                 .expectHeader().valueEquals("Content-type", "application/json")
                 .expectBody(CustomerDTO.class);
+    }
+
+    @Test
+    void testGetByIdNotFound() {
+        webTestClient.get().uri(CustomerController.CUSTOMER_PATH_ID, -1)
+                .exchange()
+                .expectStatus().isNotFound();
     }
 
     @Test
